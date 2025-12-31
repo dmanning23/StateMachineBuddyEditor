@@ -371,11 +371,24 @@ export default function FSMEditor() {
                 <button onClick={addMessage} style={buttonStyle}>Add Message</button>
             </div>
 
-            <div style={{ overflowX: 'auto' }}>
+            <div style={{
+                overflowX: 'auto',
+                overflowY: 'auto',
+                maxHeight: '600px',
+                position: 'relative',
+                border: '2px solid #333'
+            }}>
                 <table style={{ borderCollapse: 'collapse', border: '2px solid #333' }}>
-                    <thead>
+                    <thead style={{ position: 'sticky', top: 0, zIndex: 2 }}>
                         <tr>
-                            <th style={{ ...headerCellStyle, borderRight: '3px solid #333' }}>
+                            <th style={{
+                                ...headerCellStyle,
+                                borderRight: '3px solid #333',
+                                position: 'sticky',
+                                left: 0,
+                                zIndex: 3,
+                                backgroundColor: '#f0f0f0'
+                            }}>
                                 State / Message
                             </th>
                             {messages.map((message, idx) => (
@@ -423,7 +436,15 @@ export default function FSMEditor() {
                                     onDragStart={(e) => handleStateDragStart(e, state)}
                                     onDragOver={handleStateDragOver}
                                     onDrop={(e) => handleStateDrop(e, state)}
-                                    style={{ ...stateCellStyle, cursor: 'move', borderRight: '3px solid #333' }}
+                                    style={{
+                                        ...stateCellStyle,
+                                        cursor: 'move',
+                                        borderRight: '3px solid #333',
+                                        position: 'sticky',
+                                        left: 0,
+                                        zIndex: 1,
+                                        backgroundColor: '#f8f8f8'
+                                    }}
                                 >
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
                                         <input
