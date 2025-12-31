@@ -5,18 +5,18 @@ export default function FSMEditor() {
     const [states, setStates] = useState(['State1', 'State2']);
     const [messages, setMessages] = useState(['Message1', 'Message2']);
     const [initialState, setInitialState] = useState('State1');
-    const [transitions, setTransitions] = useState({
+    const [transitions, setTransitions] = useState<Record<string, Record<string, string>>>({
         'State1': { 'Message1': 'State2', 'Message2': 'State1' },
         'State2': { 'Message1': 'State1', 'Message2': 'State2' }
     });
-    const [currentFile, setCurrentFile] = useState(null);
+    const [currentFile, setCurrentFile] = useState<string | null>(null);
     const [currentFileName, setCurrentFileName] = useState('FSM Editor');
-    const [draggedState, setDraggedState] = useState(null);
-    const [draggedMessage, setDraggedMessage] = useState(null);
-    const fileInputRef = useRef(null);
+    const [draggedState, setDraggedState] = useState<string | null>(null);
+    const [draggedMessage, setDraggedMessage] = useState<string | null>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
     // Check if a transition target is valid
-    const isValidTransition = (stateName, messageName) => {
+    const isValidTransition = (stateName: string, messageName: string) => {
         const target = transitions[stateName]?.[messageName];
         return !target || states.includes(target);
     };
@@ -38,7 +38,7 @@ export default function FSMEditor() {
     };
 
     // Delete state
-    const deleteState = (stateName) => {
+    const deleteState = (stateName: string) => {
         if (states.length === 1) {
             alert('Cannot delete the last state');
             return;
@@ -54,7 +54,7 @@ export default function FSMEditor() {
     };
 
     // Delete message
-    const deleteMessage = (messageName) => {
+    const deleteMessage = (messageName: string) => {
         if (messages.length === 1) {
             alert('Cannot delete the last message');
             return;
@@ -72,7 +72,7 @@ export default function FSMEditor() {
     };
 
     // Rename state
-    const renameState = (oldName, newName) => {
+    const renameState = (oldName: string, newName: string) => {
         if (!newName || newName === oldName) return;
         if (states.includes(newName)) {
             alert('State name already exists');
@@ -80,7 +80,7 @@ export default function FSMEditor() {
         }
 
         const newStates = states.map(s => s === oldName ? newName : s);
-        const newTransitions = {};
+        const newTransitions: Record<string, Record<string, string>> = {};
 
         // Update state keys and all transition targets
         Object.keys(transitions).forEach(state => {
@@ -100,7 +100,7 @@ export default function FSMEditor() {
     };
 
     // Rename message
-    const renameMessage = (oldName, newName) => {
+    const renameMessage = (oldName: string, newName: string) => {
         if (!newName || newName === oldName) return;
         if (messages.includes(newName)) {
             alert('Message name already exists');
@@ -123,7 +123,7 @@ export default function FSMEditor() {
     };
 
     // Update transition target
-    const updateTransition = (stateName, messageName, targetState) => {
+    const updateTransition = (stateName: string, messageName: string, targetState: string) => {
         const newTransitions = { ...transitions };
         if (!newTransitions[stateName]) {
             newTransitions[stateName] = {};
@@ -133,15 +133,15 @@ export default function FSMEditor() {
     };
 
     // Drag and drop for states
-    const handleStateDragStart = (e, stateName) => {
+    const handleStateDragStart = (e: React.DragEvent, stateName: string) => {
         setDraggedState(stateName);
     };
 
-    const handleStateDragOver = (e) => {
+    const handleStateDragOver = (e: React.DragEvent) => {
         e.preventDefault();
     };
 
-    const handleStateDrop = (e, targetState) => {
+    const handleStateDrop = (e: React.DragEvent, targetState: string) => {
         e.preventDefault();
         if (draggedState && draggedState !== targetState) {
             const oldIndex = states.indexOf(draggedState);
@@ -155,15 +155,15 @@ export default function FSMEditor() {
     };
 
     // Drag and drop for messages
-    const handleMessageDragStart = (e, messageName) => {
+    const handleMessageDragStart = (e: React.DragEvent, messageName: string) => {
         setDraggedMessage(messageName);
     };
 
-    const handleMessageDragOver = (e) => {
+    const handleMessageDragOver = (e: React.DragEvent) => {
         e.preventDefault();
     };
 
-    const handleMessageDrop = (e, targetMessage) => {
+    const handleMessageDrop = (e: React.DragEvent, targetMessage: string) => {
         e.preventDefault();
         if (draggedMessage && draggedMessage !== targetMessage) {
             const oldIndex = messages.indexOf(draggedMessage);
@@ -190,18 +190,21 @@ export default function FSMEditor() {
 
     // Load FSM from XML
     const handleLoad = () => {
-        fileInputRef.current.click();
+        fileInputRef.current?.click();
     };
 
-    const handleFileSelect = (e) => {
-        const file = e.target.files[0];
+    const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
         if (!file) return;
 
         const reader = new FileReader();
         reader.onload = (event) => {
             try {
+                const result = event.target?.result;
+                if (typeof result !== 'string') return;
+
                 const parser = new DOMParser();
-                const xmlDoc = parser.parseFromString(event.target.result, 'text/xml');
+                const xmlDoc = parser.parseFromString(result, 'text/xml');
 
                 // Check for parsing errors
                 const parserError = xmlDoc.querySelector('parsererror');
@@ -211,32 +214,36 @@ export default function FSMEditor() {
                 }
 
                 const stateMachine = xmlDoc.querySelector('StateMachine');
-                const initial = stateMachine.getAttribute('initial') || '';
+                const initial = stateMachine?.getAttribute('initial') || '';
 
                 // Parse states (handle both 'states' and 'states1' for the typo in the example)
-                const statesNode = stateMachine.querySelector('states, states1');
+                const statesNode = stateMachine?.querySelector('states, states1');
                 const stateNodes = statesNode ? statesNode.querySelectorAll('state') : [];
-                const loadedStates = Array.from(stateNodes).map(node => node.getAttribute('name'));
+                const loadedStates = Array.from(stateNodes).map(node => node.getAttribute('name')).filter((name): name is string => name !== null);
 
                 // Parse messages
-                const messagesNode = stateMachine.querySelector('messages');
+                const messagesNode = stateMachine?.querySelector('messages');
                 const messageNodes = messagesNode ? messagesNode.querySelectorAll('message') : [];
-                const loadedMessages = Array.from(messageNodes).map(node => node.getAttribute('name'));
+                const loadedMessages = Array.from(messageNodes).map(node => node.getAttribute('name')).filter((name): name is string => name !== null);
 
                 // Parse transitions
-                const loadedTransitions = {};
-                const stateChanges = stateMachine.querySelector('stateChanges');
+                const loadedTransitions: Record<string, Record<string, string>> = {};
+                const stateChanges = stateMachine?.querySelector('stateChanges');
                 if (stateChanges) {
                     const stateChangeNodes = stateChanges.querySelectorAll(':scope > state');
                     stateChangeNodes.forEach(stateNode => {
                         const stateName = stateNode.getAttribute('name');
-                        loadedTransitions[stateName] = {};
-                        const transitionNodes = stateNode.querySelectorAll('transition');
-                        transitionNodes.forEach(transNode => {
-                            const message = transNode.getAttribute('message');
-                            const targetState = transNode.getAttribute('state');
-                            loadedTransitions[stateName][message] = targetState;
-                        });
+                        if (stateName) {
+                            loadedTransitions[stateName] = {};
+                            const transitionNodes = stateNode.querySelectorAll('transition');
+                            transitionNodes.forEach(transNode => {
+                                const message = transNode.getAttribute('message');
+                                const targetState = transNode.getAttribute('state');
+                                if (message && targetState) {
+                                    loadedTransitions[stateName][message] = targetState;
+                                }
+                            });
+                        }
                     });
                 }
 
@@ -249,7 +256,7 @@ export default function FSMEditor() {
                 const nameWithoutExt = file.name.replace(/\.xml$/i, '');
                 setCurrentFileName(nameWithoutExt);
             } catch (error) {
-                alert('Error loading file: ' + error.message);
+                alert('Error loading file: ' + (error as Error).message);
             }
         };
         reader.readAsText(file);
@@ -311,7 +318,7 @@ export default function FSMEditor() {
         }
     };
 
-    const downloadXML = (filename) => {
+    const downloadXML = (filename: string) => {
         const xml = generateXML();
         const blob = new Blob([xml], { type: 'text/xml' });
         const url = URL.createObjectURL(blob);
@@ -378,9 +385,13 @@ export default function FSMEditor() {
                                     onDragStart={(e) => handleMessageDragStart(e, message)}
                                     onDragOver={handleMessageDragOver}
                                     onDrop={(e) => handleMessageDrop(e, message)}
-                                    style={{ ...headerCellStyle, cursor: 'move' }}
+                                    style={{
+                                        ...headerCellStyle,
+                                        cursor: 'move',
+                                        textAlign: 'left'
+                                    }}
                                 >
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
                                         <input
                                             type="text"
                                             value={message}
@@ -390,12 +401,12 @@ export default function FSMEditor() {
                                                     e.target.value = message;
                                                 }
                                             }}
-                                            style={{ width: '100px', padding: '4px' }}
+                                            style={{ flex: 1, padding: '4px' }}
                                         />
                                         <button
                                             onClick={() => deleteMessage(message)}
                                             style={deleteButtonStyle}
-                                            title="Delete message"
+                                            title="Delete Message"
                                         >
                                             ×
                                         </button>
@@ -429,7 +440,7 @@ export default function FSMEditor() {
                                         <button
                                             onClick={() => deleteState(state)}
                                             style={deleteButtonStyle}
-                                            title="Delete state"
+                                            title="Delete State"
                                         >
                                             ×
                                         </button>
@@ -443,7 +454,8 @@ export default function FSMEditor() {
                                             key={`${state}-${message}`}
                                             style={{
                                                 ...cellStyle,
-                                                backgroundColor: !isValid ? '#ffcccc' : 'white'
+                                                backgroundColor: !isValid ? '#ffcccc' : 'white',
+                                                textAlign: 'center' as const
                                             }}
                                         >
                                             <select
